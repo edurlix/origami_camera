@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Origami Input Identifier</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Set up Inter font if not loaded */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+
+        /* Hide the video element, only use it as a source for the canvas */
+        #video-source {
+            display: none;
+        }
+
+        #camera-canvas {
+            border: 4px solid #3b82f6;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            max-width: 100%;
+            height: auto;
+            border-radius: 1rem;
+            background-color: #000; /* Black background for visual feedback */
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 min-h-screen flex items-center justify-center">
+
+    <div class="w-full max-w-lg mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-xl space-y-6">
+        <h1 class="text-3xl font-extrabold text-gray-900 text-center">
+            Origami Input Demo
+        </h1>
+        <p class="text-center text-sm text-gray-600">
+            Hold a **RED** object (Crane) or **BLUE** object (Frog) up to the center of the camera feed to register an input.
+        </p>
+        
+        <!-- Video and Canvas Container -->
+        <div class="relative w-full aspect-video">
+            <video id="video-source" autoplay playsinline class="w-full h-full object-cover rounded-xl"></video>
+            <canvas id="camera-canvas" class="w-full h-full"></canvas>
+            
+            <!-- Message Box for Alerts (No alert() allowed) -->
+            <div id="message-box" class="absolute top-0 left-0 w-full p-4 bg-red-100 text-red-700 font-semibold rounded-xl transition-opacity duration-300 opacity-0 pointer-events-none">
+                Camera access denied or failed. Please check permissions.
+            </div>
+        </div>
+
+        <!-- Status Display -->
+        <div class="mt-6 p-4 rounded-xl shadow-inner bg-gray-50">
+            <h2 class="text-xl font-semibold text-gray-700">Registered Input:</h2>
+            <p id="status" class="text-3xl font-bold mt-2 h-10 text-center text-gray-400 transition-colors duration-500">
+                Awaiting Detection...
+            </p>
+        </div>
+
+        <!-- Key Legend -->
+        <div class="text-center text-sm text-gray-500">
+            <span class="inline-block px-3 py-1 mr-2 rounded-full bg-red-100 text-red-700 font-medium">RED = Crane Input</span>
+            <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-medium">BLUE = Frog Input</span>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video-source');
+        const canvas = document.getElementById('camera-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const statusElement = document.getElementById('status');
+        const messageBox = document.getElementById('message-box');
+
+        let isCameraReady = false;
+        let animationFrameId = null;
+
+        // --- Configuration ---
+        const DETECTION_ZONE_SIZE = 40; // Size of the square detection zone in pixels
+        const DETECTION_FRAME_INTERVAL = 3; // Process every 3rd frame for performance
+
+        // --- Utility Functions ---
+
+        // Helper to convert RGB to HSL for better color thresholding (Hue)
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, l = (max + min) / 2;
+
+            if (max === min) {
+                h = s = 0; // achromatic
+            } else {
+                let d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return [h * 360, s, l]; // H: 0-360, S/L: 0-1
+        }
+
+        function checkColor(avgR, avgG, avgB) {
+            const [h, s, l] = rgbToHsl(avgR, avgG, avgB);
+            
+            // Check for saturation and lightness to exclude black, white, and gray
+            if (s < 0.2 || l < 0.2 || l > 0.8) {
+                return 'None'; // Not saturated enough to be a key color
+            }
+
+            // Red (Hue near 0 or 360)
+            if (h >= 340 || h <= 20) {
+                return 'RED'; 
+            }
+
+            // Blue (Hue near 240)
+            if (h >= 210 && h <= 270) {
+                return 'BLUE';
+            }
+
+            return 'None';
+        }
+
+        // --- Core Logic ---
+
+        function updateCanvasDimensions() {
+            if (video.videoWidth && video.videoHeight) {
+                // Ensure canvas matches video aspect ratio and uses full container width
+                const container = canvas.parentElement;
+                const containerWidth = container.offsetWidth;
+                const ratio = video.videoHeight / video.videoWidth;
+                
+                // Set canvas size for drawing (internal resolution)
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                
+                // Set canvas CSS size (external display size)
+                canvas.style.width = `${containerWidth}px`;
+                canvas.style.height = `${containerWidth * ratio}px`;
+            }
+        }
+
+        function drawLoop(frame) {
+            animationFrameId = requestAnimationFrame(drawLoop);
+
+            if (!isCameraReady || video.paused || video.ended) return;
+
+            // Update canvas dimensions on first draw or if video size changes
+            if (frame === 1) {
+                updateCanvasDimensions();
+            }
+
+            // Draw the video frame onto the canvas
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            // --- Analysis Zone Setup (Center of the canvas) ---
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const zoneX = centerX - DETECTION_ZONE_SIZE / 2;
+            const zoneY = centerY - DETECTION_ZONE_SIZE / 2;
+
+            // Draw a crosshair/outline for the detection zone
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(zoneX, zoneY, DETECTION_ZONE_SIZE, DETECTION_ZONE_SIZE);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(zoneX - 10, zoneY - 10, DETECTION_ZONE_SIZE + 20, DETECTION_ZONE_SIZE + 20);
+
+            // Only run detection logic every N frames for performance
+            if (frame % DETECTION_FRAME_INTERVAL !== 0) {
+                return;
+            }
+
+            // --- Pixel Analysis ---
+            try {
+                // Get the pixel data from the detection zone
+                const imageData = ctx.getImageData(zoneX, zoneY, DETECTION_ZONE_SIZE, DETECTION_ZONE_SIZE);
+                const data = imageData.data;
+                let r_sum = 0, g_sum = 0, b_sum = 0;
+                let pixelCount = data.length / 4;
+
+                // Sum up RGB values
+                for (let i = 0; i < data.length; i += 4) {
+                    r_sum += data[i];
+                    g_sum += data[i + 1];
+                    b_sum += data[i + 2];
+                }
+
+                // Calculate averages
+                const avgR = Math.floor(r_sum / pixelCount);
+                const avgG = Math.floor(g_sum / pixelCount);
+                const avgB = Math.floor(b_sum / pixelCount);
+
+                // --- Identification and Input Registration ---
+                const identifiedColor = checkColor(avgR, avgG, avgB);
+                let newStatusText = 'Awaiting Detection...';
+                let newStatusColor = 'text-gray-400';
+                let zoneColor = '#FFFFFF';
+
+                switch (identifiedColor) {
+                    case 'RED':
+                        newStatusText = 'CRANE INPUT REGISTERED!';
+                        newStatusColor = 'text-red-600 bg-red-50';
+                        zoneColor = '#ef4444';
+                        break;
+                    case 'BLUE':
+                        newStatusText = 'FROG INPUT REGISTERED!';
+                        newStatusColor = 'text-blue-600 bg-blue-50';
+                        zoneColor = '#3b82f6';
+                        break;
+                    default:
+                        // Display the average color detected (for debugging/feedback)
+                        newStatusText = `Checking... RGB: ${avgR}, ${avgG}, ${avgB}`;
+                        newStatusColor = 'text-gray-500';
+                        zoneColor = `rgb(${avgR}, ${avgG}, ${avgB})`;
+                        break;
+                }
+
+                // Update UI status
+                statusElement.textContent = newStatusText;
+                statusElement.className = `text-3xl font-bold mt-2 h-10 text-center ${newStatusColor} transition-colors duration-500`;
+
+                // Re-draw the detection box with the identified color
+                ctx.strokeStyle = zoneColor;
+                ctx.lineWidth = 4;
+                ctx.strokeRect(zoneX, zoneY, DETECTION_ZONE_SIZE, DETECTION_ZONE_SIZE);
+
+            } catch (error) {
+                console.error("Error during pixel analysis:", error);
+            }
+        }
+
+        // --- Initialization ---
+
+        async function initCamera() {
+            try {
+                // Request camera access
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment', // Prefer back camera on mobile
+                        width: { ideal: 640 }, 
+                        height: { ideal: 480 } 
+                    } 
+                });
+
+                video.srcObject = stream;
+
+                video.onloadedmetadata = () => {
+                    video.play();
+                    isCameraReady = true;
+                    updateCanvasDimensions(); // Initial size setting
+                    window.addEventListener('resize', updateCanvasDimensions);
+                    drawLoop(0); // Start the animation loop
+                    console.log("Camera successfully loaded.");
+                };
+
+            } catch (err) {
+                console.error("The following error occurred: " + err.name, err);
+                messageBox.textContent = `Error: ${err.name}. Camera access required.`;
+                messageBox.classList.remove('opacity-0', 'pointer-events-none');
+                
+                // Set fallback text
+                statusElement.textContent = "Error: Camera unavailable.";
+                statusElement.className = "text-3xl font-bold mt-2 h-10 text-center text-red-600";
+            }
+        }
+
+        window.onload = initCamera;
+        
+        // Cleanup function for when the canvas environment is destroyed
+        window.onbeforeunload = () => {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
+            }
+            window.removeEventListener('resize', updateCanvasDimensions);
+        };
+
+    </script>
+</body>
+</html>
