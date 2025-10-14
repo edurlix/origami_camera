@@ -40,11 +40,6 @@ Los únicos requisitos son contar con los colores necesarios para las variables 
 3. Posteriormente el color magenta que representa la multiplicacion.
 4. Para ver el resultado basta con capturar el color rojo, y veremos el resultado.
 
->vamos a realizar la multiplicación los números 12 y 13.
-Para ello hacemos la captura del color azul marino (12) seguido del purpura (13), posteriormente el color magenta que representa la multiplicación. Para ver el resultado basta con capturar el color rojo, y veremos el resultado.
-
-
-
 ## Autores
 
 * **Eddyson Ureña** - (https://github.com/edurlix)
