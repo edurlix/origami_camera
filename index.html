@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Origami Input Identifier</title>
+    <title>Calculadora de colores</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -38,42 +38,116 @@
             border-radius: 1rem;
             background-color: #000; /* Black background for visual feedback */
         }
+        /* Estilos específicos para la pila */
+        .stack-item {
+            padding: 4px 8px;
+            margin: 4px;
+            border-radius: 4px;
+            background-color: #e0f2fe; /* light blue */
+            color: #0c4a6e; /* dark blue text */
+            font-weight: 600;
+            display: inline-block;
+            transition: all 0.3s ease;
+            white-space: nowrap; /* Evita que el texto se rompa */
+        }
+        /* Estilos para Operaciones (Índices 17-20) */
+        .stack-item.operation {
+            background-color: #f59e0b; /* yellow/orange */
+            color: white;
+        }
+        /* Estilo para el Resultado Final (Pila C) */
+        .stack-item.result-item {
+            background-color: #8b5cf6; /* purple */
+            color: white;
+            font-weight: 800;
+            font-size: 1.1em;
+        }
+        /* El último elemento (tope de la pila) es el más importante */
+        .stack-item:last-child {
+            background-color: #3b82f6; /* blue */
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .stack-item.operation:last-child {
+            background-color: #f97316; /* dark orange */
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        /* La clase 'active-stack' de la versión anterior ya no es relevante en la lógica de calculadora, 
+           pero se mantiene en el CSS base por si la necesitas en el futuro, aunque no se usa aquí. */
+        .active-stack {
+            border: 2px solid #ef4444; 
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+        }
     </style>
 </head>
 <body class="p-4 sm:p-8 min-h-screen flex items-center justify-center">
 
-    <div class="w-full max-w-lg mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-xl space-y-6">
+    <div class="w-full max-w-4xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-xl space-y-6">
+        
         <h1 class="text-3xl font-extrabold text-gray-900 text-center">
-            Origami Input Demo
+            Calculadora de Colores
         </h1>
         <p class="text-center text-sm text-gray-600">
-            Hold a **RED** object (Crane) or **BLUE** object (Frog) up to the center of the camera feed to register an input.
         </p>
-        
-        <!-- Video and Canvas Container -->
-        <div class="relative w-full aspect-video">
-            <video id="video-source" autoplay playsinline class="w-full h-full object-cover rounded-xl"></video>
-            <canvas id="camera-canvas" class="w-full h-full"></canvas>
+        <div class="flex flex-col lg:flex-row lg:space-x-6">
             
-            <!-- Message Box for Alerts (No alert() allowed) -->
-            <div id="message-box" class="absolute top-0 left-0 w-full p-4 bg-red-100 text-red-700 font-semibold rounded-xl transition-opacity duration-300 opacity-0 pointer-events-none">
-                Camera access denied or failed. Please check permissions.
+            <div class="lg:w-3/5 space-y-6">
+                
+                <div class="relative w-full aspect-video">
+                    <video id="video-source" autoplay playsinline class="w-full h-full object-cover rounded-xl"></video>
+                    <canvas id="camera-canvas" class="w-full h-full"></canvas>
+                    
+                    <div id="message-box" class="absolute top-0 left-0 w-full p-4 bg-red-100 text-red-700 font-semibold rounded-xl transition-opacity duration-300 opacity-0 pointer-events-none">
+                        Camera access denied or failed. Please check permissions.
+                    </div>
+                </div>
+
+                <div class="mt-6 p-4 rounded-xl shadow-inner bg-gray-50">
+                    <h2 class="text-xl font-semibold text-gray-700">Input Registrado:</h2>
+                    <p id="status" class="text-3xl font-bold mt-2 h-10 text-center text-gray-400 transition-colors duration-500">
+                        Awaiting Detection...
+                    </p>
+                </div>
             </div>
-        </div>
 
-        <!-- Status Display -->
-        <div class="mt-6 p-4 rounded-xl shadow-inner bg-gray-50">
-            <h2 class="text-xl font-semibold text-gray-700">Registered Input:</h2>
-            <p id="status" class="text-3xl font-bold mt-2 h-10 text-center text-gray-400 transition-colors duration-500">
-                Awaiting Detection...
-            </p>
-        </div>
+            <div class="lg:w-2/5 mt-6 lg:mt-0 space-y-4">
+                
+                <div class="grid grid-cols-3 gap-2">
+                    
+                    <div class="p-2 rounded-xl shadow-md bg-green-100 border-2 border-green-500" id="stack-container-A">
+                        <h3 class="text-sm font-semibold text-green-700 text-center mb-1">Números</h3>
+                        <div id="stack-display-A" class="min-h-[50px] p-1 bg-white rounded-lg border border-gray-200 flex flex-wrap-reverse items-start content-start justify-center">
+                            <p class="text-gray-400 text-xs">Vacía.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-2 rounded-xl shadow-md bg-yellow-100 border-2 border-yellow-500" id="stack-container-B">
+                        <h3 class="text-sm font-semibold text-yellow-700 text-center mb-1">Operaciones</h3>
+                        <div id="stack-display-B" class="min-h-[50px] p-1 bg-white rounded-lg border border-gray-200 flex flex-wrap-reverse items-start content-start justify-center">
+                            <p class="text-gray-400 text-xs">Vacía.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="p-2 rounded-xl shadow-md bg-purple-100 border-2 border-purple-500" id="stack-container-C">
+                        <h3 class="text-sm font-semibold text-purple-700 text-center mb-1">Resultado</h3>
+                        <div id="stack-display-C" class="min-h-[50px] p-1 bg-white rounded-lg border border-gray-200 flex flex-wrap-reverse items-start content-start justify-center">
+                            <p class="text-gray-400 text-xs">Resultado aquí.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-4 rounded-xl shadow-md bg-gray-50">
+                    <h2 class="text-xl font-semibold text-gray-700 mb-3 text-center">Lista de Variables [0-20]:</h2>
+                    <div id="color-list-container" class="space-y-1 h-56 overflow-y-auto">
+                        </div>
+                </div>
+            </div>
 
-        <!-- Key Legend -->
-        <div class="text-center text-sm text-gray-500">
-            <span class="inline-block px-3 py-1 mr-2 rounded-full bg-red-100 text-red-700 font-medium">RED = Crane Input</span>
-            <span class="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-medium">BLUE = Frog Input</span>
         </div>
+        
     </div>
 
     <script>
@@ -82,24 +156,267 @@
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         const statusElement = document.getElementById('status');
         const messageBox = document.getElementById('message-box');
+        const colorListContainer = document.getElementById('color-list-container');
+        
+        // Contenedores de las 3 pilas
+        const stackDisplayA = document.getElementById('stack-display-A');
+        const stackDisplayB = document.getElementById('stack-display-B');
+        const stackDisplayC = document.getElementById('stack-display-C');
 
         let isCameraReady = false;
         let animationFrameId = null;
 
+        // --- Variables de Pila y Control ---
+        const colorStackA = []; // Pila A (Números: índices 1-15 o valor de Pila C)
+        const colorStackB = []; // Pila B (Operaciones: índices 17-20)
+        const colorStackC = []; // Pila C (Resultado)
+        
+        // MODIFICACIÓN: Reducir el DEBOUNCE_THRESHOLD para una detección más rápida (Ej. de 50 a 5)
+        const DEBOUNCE_THRESHOLD = 5; 
+        let currentDetectedIndex = -1;
+        let colorStabilityCounter = 0;
+        let previousDetectedIndex = -1;
+
         // --- Configuration ---
-        const DETECTION_ZONE_SIZE = 40; // Size of the square detection zone in pixels
-        const DETECTION_FRAME_INTERVAL = 3; // Process every 3rd frame for performance
+        const DETECTION_ZONE_SIZE = 40; 
+        // MODIFICACIÓN: Reducir DETECTION_FRAME_INTERVAL para analizar más frames (de 3 a 2)
+        const DETECTION_FRAME_INTERVAL = 2; 
+        const NUM_COLORS = 21; 
+        const USE_RESULT_INDEX = 16; // Índice del comando USAR RESULTADO
+        const OPERATOR_START_INDEX = 17; // Índices 17 a 20 para operaciones
 
-        // --- Utility Functions ---
+        // === START MODIFICATION (Actualización de nombres para operaciones) ===
+        // Array de 21 Nombres: 0 CALCULAR, 1-15 números, 16 USAR RESULTADO, 17-20 Operaciones
+        const COLOR_NAMES = [
+            "CALCULAR (ROJO)",     // 0: Comando de cálculo, mantengo el rojo
+            "YELLOWGREEN(1)",            // 1: Tu rojo FF0000
+            "NARANJA (2)",         // 2: Tu naranja FFA500
+            "AMARILLO (3)",        // 3: Tu amarillo FFFF00
+            "AMARILLO ORO (4)",    // 4: Tu amarillo oro FFD700
+            "ALBARICOQUE (5)",     // 5: Tu albaricoque FFDDC1
+            "VERDE LIMA (6)",      // 6: Tu verde lima 32CD32
+            "VERDE (7)",           // 7: Tu verde 008000
+            "TURQUESA (8)",        // 8: Tu turquesa 40E0D0
+            "AGUAMARINA (9)",      // 9: Tu aguamarina 7FFF04 (Ojo, cercano a verde lima y turquesa)
+            "CIAN (10)",           // 10: Tu cian 00FFFF
+            "AZUL (11)",           // 11: Tu azul 0000FF
+            "AZUL MARINO (12)",    // 12: Tu azul marino 000080
+            "PÚRPURA (13)",        // 13: Tu morado/violeta 800080 
+            "LAVANDA (14)",        // 14: Tu lavanda E6E6FA
+            "GRANATE (15)",        // 15: Tu granate 800000
+            "USAR RESULTADO (16)", // 16: Comando para reutilizar resultado
+            // Operaciones con nombres de color del espectro HSL para referencia
+            "SUMA (+ PÚRPURA OSCURO)",      // 17: Operación
+            "RESTA (- ROSA FUERTE)",        // 18: Operación
+            "MULTIPLICACIÓN (* MAGENTA)",   // 19: Operación
+            "DIVISIÓN (/ CARMESÍ)"          // 20: Operación
+        ];
+        // === END MODIFICATION ===
 
-        // Helper to convert RGB to HSL for better color thresholding (Hue)
+
+        const OPERATOR_SYMBOLS = {
+            17: '+', // SUMA
+            18: '-', // RESTA
+            19: '*', // MULTIPLICACIÓN
+            20: '/', // DIVISIÓN
+        };
+        
+        // --- Funciones de Utilidad ---
+        
+        /**
+         * Realiza el cálculo de la expresión (A[0] op B[0] A[1] op B[1]...)
+         * @returns {number|string} El resultado del cálculo o un mensaje de error.
+         */
+        function calculateResult() {
+            // Revertir las pilas para procesarlas en el orden de entrada (FIFO)
+            const numbers = [...colorStackA].reverse(); 
+            const operators = [...colorStackB].reverse();
+            
+            // Validar la estructura: N números y N-1 operadores
+            if (numbers.length === 0) {
+                return '0';
+            }
+            if (numbers.length !== operators.length + 1) {
+                return (numbers.length > operators.length + 1) ? 'ERROR: Faltan Operadores' : 'ERROR: Sobran Operadores';
+            }
+            if (operators.length === 0 && numbers.length > 1) {
+                return 'ERROR: Faltan Operadores';
+            }
+
+            let result = numbers[0]; // Empezar con el primer número (que puede ser un índice o un float)
+            
+            for (let i = 0; i < operators.length; i++) {
+                const nextNumber = numbers[i + 1];
+                const operatorIndex = operators[i];
+                const operator = OPERATOR_SYMBOLS[operatorIndex];
+                
+                const numberValue = nextNumber; 
+                
+                switch (operator) {
+                    case '+':
+                        result += numberValue;
+                        break;
+                    case '-':
+                        result -= numberValue;
+                        break;
+                    case '*':
+                        result *= numberValue;
+                        break;
+                    case '/':
+                        if (numberValue === 0) {
+                            return 'ERROR: Div/0'; 
+                        }
+                        result /= numberValue;
+                        break;
+                }
+            }
+
+            return result; // Retorna el resultado final (número)
+        }
+
+        /**
+         * Renderiza una pila específica en su contenedor HTML.
+         */
+        function renderStack(stack, displayElement) {
+            if (stack.length === 0) {
+                 displayElement.innerHTML = '<p class="text-gray-400 text-xs">Vacía.</p>';
+                 return;
+            }
+
+            // Lógica especial para Pila C (Resultado)
+            if (displayElement.id === 'stack-display-C') {
+                const resultValue = typeof stack[0] === 'number' ? stack[0].toFixed(2) : stack[0];
+                const className = (typeof stack[0] === 'number') ? 'stack-item result-item' : 'stack-item result-item bg-red-500';
+                 displayElement.innerHTML = `<span class="${className}" title="Resultado Final">${resultValue}</span>`;
+                 return;
+            }
+
+
+            displayElement.innerHTML = stack.map(value => {
+                let content;
+                let className = 'stack-item';
+                let titleName;
+                
+                if (typeof value === 'number' && value >= 1 && value <= 15) {
+                    // Valor es un índice de número (1-15)
+                    const name = COLOR_NAMES[value];
+                    content = `[${value}]`;
+                    titleName = name;
+                } else if (typeof value === 'number' && value === USE_RESULT_INDEX) {
+                    // Valor es el índice 16 (fallback si Pila C estaba vacía)
+                    const name = COLOR_NAMES[value];
+                    content = `[${value}]`;
+                    titleName = name;
+                } else if (typeof value === 'number' && value >= OPERATOR_START_INDEX) {
+                    // Valor es un índice de operación (17-20)
+                    const name = COLOR_NAMES[value];
+                    const symbolMatch = name.match(/\((.*?)\)/); // Extrae solo el símbolo (+, -, *, /)
+                    content = symbolMatch ? symbolMatch[1] : name;
+                    className += ' operation';
+                    titleName = name;
+                } else if (typeof value === 'number') {
+                    // Valor es un resultado numérico (float) reutilizado de Pila C
+                    content = value.toFixed(2);
+                    titleName = 'Resultado Reutilizado';
+                } else {
+                    // Valor es un string de error o comando
+                    content = value;
+                    titleName = value;
+                }
+                
+                return `<span class="${className}" title="${titleName}">${content}</span>`;
+            }).join('');
+        }
+        
+        /**
+         * Actualiza la visualización de las tres pilas.
+         */
+        function updateStackDisplay() {
+            renderStack(colorStackA, stackDisplayA);
+            renderStack(colorStackB, stackDisplayB);
+            renderStack(colorStackC, stackDisplayC);
+        }
+
+        function generateColorList() {
+            const HUE_SEGMENT_SIZE = 360 / NUM_COLORS;
+
+            COLOR_NAMES.forEach((name, index) => {
+                const segmentCenterHue = (index * HUE_SEGMENT_SIZE + HUE_SEGMENT_SIZE / 2) % 360;
+                let displayColor = `hsl(${segmentCenterHue}, 100%, 50%)`; // Default HSL color
+                let textColor = 'text-gray-800';
+                let typeText = 'Número';
+                let typeColor = 'text-green-600';
+                let specialClass = '';
+
+                // === START NEW COLOR ASSIGNMENT FOR DISPLAY (FOR VISUAL FEEDBACK ONLY) ===
+                let hexColor;
+                switch(index) {
+                    case 0: hexColor = '#ef4444'; break; // CALCULAR (ROJO)
+                    case 1: hexColor = '#9ACD32'; break; // YELLOWGREEEN
+                    case 2: hexColor = '#FFA500'; break; // NARANJA
+                    case 3: hexColor = '#FFFF00'; break; // AMARILLO
+                    case 4: hexColor = '#FFD700'; break; // AMARILLO ORO
+                    case 5: hexColor = '#FFDDC1'; break; // ALBARICOQUE
+                    case 6: hexColor = '#32CD32'; break; // VERDE LIMA
+                    case 7: hexColor = '#008000'; break; // VERDE
+                    case 8: hexColor = '#40E0D0'; break; // TURQUESA
+                    case 9: hexColor = '#7FFF04'; break; // AGUAMARINA
+                    case 10: hexColor = '#00FFFF'; break; // CIAN
+                    case 11: hexColor = '#0000FF'; break; // AZUL
+                    case 12: hexColor = '#000080'; break; // AZUL MARINO
+                    case 13: hexColor = '#800080'; break; // PÚRPURA (Tu Morado/Violeta)
+                    case 14: hexColor = '#E6E6FA'; break; // LAVANDA
+                    case 15: hexColor = '#800000'; break; // GRANATE
+                    case 16: hexColor = '#8b5cf6'; break; // USAR RESULTADO (Púrpura por defecto para este comando)
+                    case 17: hexColor = 'hsl(285, 80%, 30%)'; break; // SUMA (Púrpura Oscuro)
+                    case 18: hexColor = 'hsl(330, 80%, 50%)'; break; // RESTA (Rosa Fuerte)
+                    case 19: hexColor = 'hsl(300, 100%, 50%)'; break; // MULTIPLICACIÓN (Magenta)
+                    case 20: hexColor = 'hsl(345, 100%, 40%)'; break; // DIVISIÓN (Carmesí)
+                    default: hexColor = `hsl(${segmentCenterHue}, 100%, 50%)`; break;
+                }
+                displayColor = hexColor; // Usa el color hexadecimal/HSL para el display
+
+                // Ajustar estilos de texto y fondo para comandos/operaciones
+                if (index === 0) { // CALCULAR
+                    textColor = 'text-red-600 font-extrabold';
+                    typeText = 'COMANDO';
+                    typeColor = 'text-red-500';
+                    specialClass = 'bg-red-100';
+                } else if (index === USE_RESULT_INDEX) { // USAR RESULTADO
+                    textColor = 'text-purple-600 font-extrabold';
+                    typeText = 'COMANDO/NÚMERO';
+                    typeColor = 'text-purple-500';
+                    specialClass = 'bg-purple-100';
+                } else if (index >= OPERATOR_START_INDEX) { // Operaciones
+                    textColor = 'text-orange-700 font-extrabold';
+                    typeText = 'Operación';
+                    typeColor = 'text-orange-600';
+                    specialClass = 'bg-yellow-100';
+                }
+                // === END NEW COLOR ASSIGNMENT FOR DISPLAY ===
+
+
+                const listItem = document.createElement('div');
+                listItem.className = `flex items-center text-sm p-1 rounded-lg transition-colors duration-300 ${specialClass}`;
+                
+                listItem.innerHTML = `
+                    <span style="background-color: ${displayColor};" class="w-4 h-4 rounded-full border border-gray-300 shadow-sm mr-2 flex-shrink-0"></span>
+                    <span class="font-bold text-indigo-600 w-8 flex-shrink-0"> [${index}] </span>
+                    <span class="font-medium ${textColor} flex-grow">${name}</span>
+                    <span class="${typeColor} text-xs font-semibold flex-shrink-0">(${typeText})</span>
+                `;
+                listItem.id = `color-item-${index}`; 
+                colorListContainer.appendChild(listItem);
+            });
+        }
+        
+        // --- NOTE: The RGB to HSL conversion and detection logic remains the same. ---
         function rgbToHsl(r, g, b) {
             r /= 255; g /= 255; b /= 255;
             let max = Math.max(r, g, b), min = Math.min(r, g, b);
             let h, s, l = (max + min) / 2;
-
             if (max === min) {
-                h = s = 0; // achromatic
+                h = s = 0; 
             } else {
                 let d = max - min;
                 s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
@@ -110,44 +427,45 @@
                 }
                 h /= 6;
             }
-            return [h * 360, s, l]; // H: 0-360, S/L: 0-1
+            return [h * 360, s, l];
         }
 
         function checkColor(avgR, avgG, avgB) {
             const [h, s, l] = rgbToHsl(avgR, avgG, avgB);
+            const MIN_SATURATION = 0.4; // Ajusta según la saturación de tus tarjetas
+            const MIN_LIGHTNESS = 0.2;  // Ajusta según la luminosidad de tus tarjetas (mínimo)
+            const MAX_LIGHTNESS = 0.8;  // Ajusta según la luminosidad de tus tarjetas (máximo)
+
+            // Estos umbrales son cruciales. Si tus colores son muy pastel o muy oscuros,
+            // puede que necesites ajustar MIN_SATURATION, MIN_LIGHTNESS y MAX_LIGHTNESS.
+            if (s < MIN_SATURATION || l < MIN_LIGHTNESS || l > MAX_LIGHTNESS) {
+                return { name: 'None', hue: null, index: -1 };
+            }
+
+            const HUE_SEGMENT_SIZE = 360 / NUM_COLORS; 
+            let segmentIndex = Math.floor(h / HUE_SEGMENT_SIZE); 
             
-            // Check for saturation and lightness to exclude black, white, and gray
-            if (s < 0.2 || l < 0.2 || l > 0.8) {
-                return 'None'; // Not saturated enough to be a key color
-            }
+            // Asegurarse de que el índice no exceda el tamaño del array
+            segmentIndex = Math.min(segmentIndex, COLOR_NAMES.length - 1);
 
-            // Red (Hue near 0 or 360)
-            if (h >= 340 || h <= 20) {
-                return 'RED'; 
-            }
-
-            // Blue (Hue near 240)
-            if (h >= 210 && h <= 270) {
-                return 'BLUE';
-            }
-
-            return 'None';
+            const colorName = COLOR_NAMES[segmentIndex];
+            const segmentCenterHue = (segmentIndex * HUE_SEGMENT_SIZE + HUE_SEGMENT_SIZE / 2) % 360; 
+            
+            return { name: colorName, hue: segmentCenterHue, index: segmentIndex };
         }
-
+        // --- END HSL DETECTION LOGIC ---
+        
         // --- Core Logic ---
 
         function updateCanvasDimensions() {
-            if (video.videoWidth && video.videoHeight) {
-                // Ensure canvas matches video aspect ratio and uses full container width
+             if (video.videoWidth && video.videoHeight) {
                 const container = canvas.parentElement;
                 const containerWidth = container.offsetWidth;
                 const ratio = video.videoHeight / video.videoWidth;
                 
-                // Set canvas size for drawing (internal resolution)
                 canvas.width = video.videoWidth;
                 canvas.height = video.videoHeight;
                 
-                // Set canvas CSS size (external display size)
                 canvas.style.width = `${containerWidth}px`;
                 canvas.style.height = `${containerWidth * ratio}px`;
             }
@@ -157,22 +475,14 @@
             animationFrameId = requestAnimationFrame(drawLoop);
 
             if (!isCameraReady || video.paused || video.ended) return;
-
-            // Update canvas dimensions on first draw or if video size changes
-            if (frame === 1) {
-                updateCanvasDimensions();
-            }
-
-            // Draw the video frame onto the canvas
+            if (frame === 1) updateCanvasDimensions();
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-            // --- Analysis Zone Setup (Center of the canvas) ---
             const centerX = canvas.width / 2;
             const centerY = canvas.height / 2;
             const zoneX = centerX - DETECTION_ZONE_SIZE / 2;
             const zoneY = centerY - DETECTION_ZONE_SIZE / 2;
 
-            // Draw a crosshair/outline for the detection zone
             ctx.strokeStyle = '#FFFFFF';
             ctx.lineWidth = 4;
             ctx.strokeRect(zoneX, zoneY, DETECTION_ZONE_SIZE, DETECTION_ZONE_SIZE);
@@ -180,61 +490,187 @@
             ctx.lineWidth = 1;
             ctx.strokeRect(zoneX - 10, zoneY - 10, DETECTION_ZONE_SIZE + 20, DETECTION_ZONE_SIZE + 20);
 
-            // Only run detection logic every N frames for performance
-            if (frame % DETECTION_FRAME_INTERVAL !== 0) {
-                return;
-            }
+            if (frame % DETECTION_FRAME_INTERVAL !== 0) return;
 
-            // --- Pixel Analysis ---
             try {
-                // Get the pixel data from the detection zone
                 const imageData = ctx.getImageData(zoneX, zoneY, DETECTION_ZONE_SIZE, DETECTION_ZONE_SIZE);
                 const data = imageData.data;
                 let r_sum = 0, g_sum = 0, b_sum = 0;
                 let pixelCount = data.length / 4;
 
-                // Sum up RGB values
                 for (let i = 0; i < data.length; i += 4) {
                     r_sum += data[i];
                     g_sum += data[i + 1];
                     b_sum += data[i + 2];
                 }
 
-                // Calculate averages
                 const avgR = Math.floor(r_sum / pixelCount);
                 const avgG = Math.floor(g_sum / pixelCount);
                 const avgB = Math.floor(b_sum / pixelCount);
 
-                // --- Identification and Input Registration ---
                 const identifiedColor = checkColor(avgR, avgG, avgB);
-                let newStatusText = 'Awaiting Detection...';
+                let newStatusText;
                 let newStatusColor = 'text-gray-400';
                 let zoneColor = '#FFFFFF';
 
-                switch (identifiedColor) {
-                    case 'RED':
-                        newStatusText = 'CRANE INPUT REGISTERED!';
-                        newStatusColor = 'text-red-600 bg-red-50';
-                        zoneColor = '#ef4444';
-                        break;
-                    case 'BLUE':
-                        newStatusText = 'FROG INPUT REGISTERED!';
-                        newStatusColor = 'text-blue-600 bg-blue-50';
-                        zoneColor = '#3b82f6';
-                        break;
-                    default:
-                        // Display the average color detected (for debugging/feedback)
-                        newStatusText = `Checking... RGB: ${avgR}, ${avgG}, ${avgB}`;
-                        newStatusColor = 'text-gray-500';
-                        zoneColor = `rgb(${avgR}, ${avgG}, ${avgB})`;
-                        break;
+                // Lógica de Debounce
+                if (identifiedColor.index === currentDetectedIndex) {
+                    colorStabilityCounter++;
+                } else {
+                    currentDetectedIndex = identifiedColor.index;
+                    colorStabilityCounter = 0;
                 }
 
-                // Update UI status
-                statusElement.textContent = newStatusText;
-                statusElement.className = `text-3xl font-bold mt-2 h-10 text-center ${newStatusColor} transition-colors duration-500`;
+                // Resaltar la lista de colores
+                if (previousDetectedIndex !== -1 && previousDetectedIndex !== identifiedColor.index) {
+                    const prevItem = document.getElementById(`color-item-${previousDetectedIndex}`);
+                    if (prevItem) {
+                        prevItem.classList.remove('bg-indigo-200', 'shadow-lg');
+                    }
+                }
 
-                // Re-draw the detection box with the identified color
+                if (identifiedColor.name !== 'None') {
+                    // === START UPDATED ZONE COLOR FOR LIVE FEEDBACK ===
+                    let displayHue = identifiedColor.hue;
+                    // Intenta usar los hex codes directos para los display boxes si el color corresponde
+                    let detectedHexColor;
+                     switch(identifiedColor.index) {
+                        case 0: detectedHexColor = '#ef4444'; break; // CALCULAR
+                        case 1: detectedHexColor = '#9ACD32'; break; // YELLLOWGREEN
+                        case 2: detectedHexColor = '#FFA500'; break; // NARANJA
+                        case 3: detectedHexColor = '#FFFF00'; break; // AMARILLO
+                        case 4: detectedHexColor = '#FFD700'; break; // AMARILLO ORO
+                        case 5: detectedHexColor = '#FFDDC1'; break; // ALBARICOQUE
+                        case 6: detectedHexColor = '#32CD32'; break; // VERDE LIMA
+                        case 7: detectedHexColor = '#008000'; break; // VERDE
+                        case 8: detectedHexColor = '#40E0D0'; break; // TURQUESA
+                        case 9: detectedHexColor = '#7FFF04'; break; // AGUAMARINA
+                        case 10: detectedHexColor = '#00FFFF'; break; // CIAN
+                        case 11: detectedHexColor = '#0000FF'; break; // AZUL
+                        case 12: detectedHexColor = '#000080'; break; // AZUL MARINO
+                        case 13: detectedHexColor = '#800080'; break; // PÚRPURA
+                        case 14: detectedHexColor = '#E6E6FA'; break; // LAVANDA
+                        case 15: detectedHexColor = '#800000'; break; // GRANATE
+                        case 16: detectedHexColor = '#8b5cf6'; break; // USAR RESULTADO
+                        case 17: detectedHexColor = 'hsl(285, 80%, 30%)'; break; // SUMA 
+                        case 18: detectedHexColor = 'hsl(330, 80%, 50%)'; break; // RESTA 
+                        case 19: detectedHexColor = 'hsl(300, 100%, 50%)'; break; // MULTIPLICACIÓN 
+                        case 20: detectedHexColor = 'hsl(345, 100%, 40%)'; break; // DIVISIÓN
+                        default: detectedHexColor = `hsl(${displayHue}, 100%, 50%)`; break;
+                    }
+                    zoneColor = detectedHexColor;
+                    newStatusColor = (identifiedColor.index === 0) ? 'text-red-700 bg-red-100' : 
+                                     (identifiedColor.index === USE_RESULT_INDEX) ? 'text-purple-700 bg-purple-100' : 
+                                     (identifiedColor.index >= OPERATOR_START_INDEX) ? 'text-orange-700 bg-orange-100' : 
+                                     `text-gray-900 bg-[${detectedHexColor}1A]`; // Un poco transparente
+                    // === END UPDATED ZONE COLOR FOR LIVE FEEDBACK ===
+
+                    const currentItem = document.getElementById(`color-item-${identifiedColor.index}`);
+                    if (currentItem) {
+                        currentItem.classList.add('bg-indigo-200', 'shadow-lg');
+                        currentItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                    previousDetectedIndex = identifiedColor.index;
+                    
+                    // --- LÓGICA DE DETECCIÓN Y APILAMIENTO ---
+                    
+                    if (colorStabilityCounter >= DEBOUNCE_THRESHOLD) {
+                        
+                        const detectedIndex = identifiedColor.index;
+
+                        if (detectedIndex === 0) { 
+                            // --- LÓGICA DE CALCULAR (ROJO: Índice 0) ---
+                            colorStackC.length = 0; 
+                            const result = calculateResult();
+                            
+                            if (typeof result === 'number') {
+                                colorStackA.length = 0;
+                                colorStackB.length = 0;
+                                colorStackC.push(result); 
+                                
+                                newStatusText = `¡CALCULADO! Resultado: ${result.toFixed(2)}`;
+                                newStatusColor = 'text-purple-700 bg-purple-100';
+                                zoneColor = '#8b5cf6'; 
+                                
+                            } else {
+                                newStatusText = result;
+                                newStatusColor = 'text-red-700 bg-red-100';
+                                zoneColor = '#ef4444';
+                                colorStackC.push(result); 
+                            }
+                            
+                            updateStackDisplay();
+                            colorStabilityCounter = 0; 
+                            
+                        } else if (detectedIndex === USE_RESULT_INDEX) {
+                            // --- LÓGICA DE USAR RESULTADO (PÚRPURA: Índice 16) ---
+                            
+                            const lastResult = colorStackC.length > 0 ? colorStackC[0] : null;
+                            
+                            if (typeof lastResult === 'number') {
+                                // Usar el resultado como número de entrada y empujarlo a Pila A
+                                colorStackA.push(lastResult);
+                                
+                                // Limpiar Pila C
+                                colorStackC.length = 0;
+                                
+                                newStatusText = `RESULTADO (${lastResult.toFixed(2)}) AGREGADO A PILA A`;
+                                newStatusColor = 'text-purple-700 bg-purple-100';
+                                zoneColor = '#8b5cf6';
+                                
+                            } else {
+                                // Si Pila C está vacía o tiene error, usar el índice 16 como el número 16
+                                const currentStack = colorStackA;
+                                if (currentStack.length === 0 || currentStack[currentStack.length - 1] !== detectedIndex) {
+                                    currentStack.push(detectedIndex);
+                                }
+                                
+                                newStatusText = `USAR RESULTADO: Pila C vacía/error. [16] agregado a Pila A.`;
+                                newStatusColor = 'text-gray-500 bg-gray-100';
+                            }
+                            
+                            updateStackDisplay();
+                            colorStabilityCounter = 0;
+
+                        } else {
+                            // Lógica de apilamiento para Números (1-15) y Operaciones (17-20)
+                            
+                            let currentStack = null;
+                            if (detectedIndex > 0 && detectedIndex < USE_RESULT_INDEX) { // Números 1 a 15 -> Pila A
+                                currentStack = colorStackA;
+                            } else if (detectedIndex >= OPERATOR_START_INDEX) { // Operaciones 17 a 20 -> Pila B
+                                currentStack = colorStackB;
+                            }
+
+                            if (currentStack && (currentStack.length === 0 || currentStack[currentStack.length - 1] !== detectedIndex)) {
+                                
+                                currentStack.push(detectedIndex); 
+                                
+                                updateStackDisplay();
+                                colorStabilityCounter = 0; 
+                            }
+                        }
+                    }
+
+                    // Actualizar texto de estado
+                    newStatusText = newStatusText || `${identifiedColor.name.toUpperCase()} DETECTADO! (Variable: ${identifiedColor.index})`;
+                    if (colorStabilityCounter < DEBOUNCE_THRESHOLD) {
+                        // El cálculo de porcentaje ahora es sobre el nuevo umbral (5)
+                        newStatusText = newStatusText.split(' - ')[0] + ` - Mantener (${Math.floor(colorStabilityCounter / DEBOUNCE_THRESHOLD * 100)}%)`;
+                    }
+                    
+                } else {
+                    newStatusText = `Revisando... RGB: ${avgR}, ${avgG}, ${avgB}`;
+                    newStatusColor = 'text-gray-500';
+                    zoneColor = `rgb(${avgR}, ${avgG}, ${avgB})`;
+                    previousDetectedIndex = -1;
+                    currentDetectedIndex = -1;
+                    colorStabilityCounter = 0;
+                }
+
+                statusElement.textContent = newStatusText;
+                statusElement.className = `text-3xl font-bold mt-2 h-10 text-center transition-colors duration-500 ${newStatusColor}`;
+
                 ctx.strokeStyle = zoneColor;
                 ctx.lineWidth = 4;
                 ctx.strokeRect(zoneX, zoneY, DETECTION_ZONE_SIZE, DETECTION_ZONE_SIZE);
@@ -245,13 +681,14 @@
         }
 
         // --- Initialization ---
-
         async function initCamera() {
+            generateColorList(); 
+            updateStackDisplay();
+            
             try {
-                // Request camera access
                 const stream = await navigator.mediaDevices.getUserMedia({ 
                     video: { 
-                        facingMode: 'environment', // Prefer back camera on mobile
+                        facingMode: 'environment',
                         width: { ideal: 640 }, 
                         height: { ideal: 480 } 
                     } 
@@ -262,9 +699,9 @@
                 video.onloadedmetadata = () => {
                     video.play();
                     isCameraReady = true;
-                    updateCanvasDimensions(); // Initial size setting
+                    updateCanvasDimensions();
                     window.addEventListener('resize', updateCanvasDimensions);
-                    drawLoop(0); // Start the animation loop
+                    drawLoop(0); 
                     console.log("Camera successfully loaded.");
                 };
 
@@ -273,7 +710,6 @@
                 messageBox.textContent = `Error: ${err.name}. Camera access required.`;
                 messageBox.classList.remove('opacity-0', 'pointer-events-none');
                 
-                // Set fallback text
                 statusElement.textContent = "Error: Camera unavailable.";
                 statusElement.className = "text-3xl font-bold mt-2 h-10 text-center text-red-600";
             }
@@ -281,7 +717,7 @@
 
         window.onload = initCamera;
         
-        // Cleanup function for when the canvas environment is destroyed
+        // Cleanup function 
         window.onbeforeunload = () => {
             if (animationFrameId) {
                 cancelAnimationFrame(animationFrameId);
