@@ -6,7 +6,7 @@ Se trata de una calculadora implementada con 3 pilas que registran las variables
 Mira [Calculadora de colores](https://edurlix.github.io/CalculadoraColores/) para acceder a la pagina.
 
 
-## Pre-requisitos 📋
+## Pre-requisitos
 
 Los únicos requisitos son contar con los colores necesarios para las variables  que se desee trabajar y contar con cámara.
 
@@ -45,9 +45,7 @@ Para ello hacemos la captura del color azul marino (12) seguido del purpura (13)
 
 
 
-## Autores ✒️
-
-Menciona a todos aquellos que ayudaron a levantar el proyecto desde sus inicios
+## Autores
 
 * **Eddyson Ureña** - (https://github.com/edurlix)
 * **Daniel Molina** - (https://github.com/draco8492)
