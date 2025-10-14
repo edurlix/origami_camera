@@ -32,7 +32,7 @@ Los únicos requisitos son contar con los colores necesarios para las variables 
 |Purpura Oscura| Suma|
 |Rosa Fuerte| Resta|
 |Magenta| Multiplicacion|
-|Marron| Division|
+|Verde azul| Division|
 
 ### Como utilizar:
 1. Vamos a realizar la multiplicacion entre los numeros 12 y 13.
