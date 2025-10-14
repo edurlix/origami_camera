@@ -3,7 +3,7 @@
 Se trata de una calculadora implementada con 3 pilas que registran las variables mediante colores. Las 3 pilas registran números, operaciones y el resultado. La cámara captura el color que se presenta en medio del cuadrado de captura, una vez pasado el tiempo que tarda en hacer la captura del color identificado se añade a la pila correspondiente.
 
 
-Mira [Calculadora de colores]() para acceder a la pagina.
+Mira [Calculadora de colores](https://edurlix.github.io/CalculadoraColores/) para acceder a la pagina.
 
 
 ## Pre-requisitos 📋
